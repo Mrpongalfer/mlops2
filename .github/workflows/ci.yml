@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl build-essential python3-pip rustc cargo golang docker.io docker-compose
+
+      - name: Build Rust binaries
+        run: |
+          cargo build --release --workspace
+
+      - name: Build Python faculties (install deps)
+        run: |
+          pip3 install --user -r requirements.txt || true
+
+      - name: Create release assets
+        run: |
+          mkdir -p release
+          cp target/release/daemon release/guardian-daemon
+          cp target/release/cli release/guardianctl
+          cp target/release/tui release/guardian-tui
+          cp target/release/web release/guardian-web
+          tar czf release/guardian-${{ github.ref_name }}.tar.gz -C release .
+
+      - name: GPG sign assets
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          echo "$GPG_PRIVATE_KEY" | gpg --import --
+          for f in release/*; do gpg --batch --yes --detach-sign "$f"; done
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Guardian ${{ github.ref_name }}
+          files: |
+            release/guardian-${{ github.ref_name }}.tar.gz
+            release/guardian-${{ github.ref_name }}.tar.gz.sig

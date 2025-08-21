@@ -1,0 +1,12 @@
+apiVersion: guardian/v1
+kind: Faculty
+metadata:
+  name: shell-setup
+  version: "2.0.0"
+  description: "Installs bash, zsh, fish, xonsh and writes a login selector."
+spec:
+  exec: "/opt/shell_setup/shell_setup.py"
+  restart: on-failure
+  sandbox:
+    namespaces: ["net"]
+    seccompProfile: "default"

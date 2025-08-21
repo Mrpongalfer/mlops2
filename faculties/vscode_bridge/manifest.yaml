@@ -1,0 +1,12 @@
+apiVersion: guardian/v1
+kind: Faculty
+metadata:
+  name: vscode-bridge
+  version: "1.0.0"
+  description: "Local HTTP bridge for VS‑Code extensions."
+spec:
+  exec: "/opt/vscode_bridge/bridge.py"
+  restart: always
+  sandbox:
+    namespaces: ["net"]
+    seccompProfile: "default"

@@ -1,0 +1,123 @@
+version: 2
+system:
+  hostname: guardian-workstation
+  timezone: UTC
+  locale: en_US.UTF-8
+  packages:
+    - git
+    - curl
+    - build-essential
+    - python3-pip
+    - rustc
+    - cargo
+    - golang
+    - docker.io
+    - docker-compose
+    - ufw
+    - fail2ban
+    - auditd
+    - htop
+    - neofetch
+    - tmux
+firewall:
+  enabled: true
+  default_incoming: deny
+  default_outgoing: allow
+  allow:
+    - ssh
+    - http
+    - https
+    - docker
+    - tailscale
+dns:
+  provider: cloudflare
+  blocklists:
+    - https://blocklist.site/ads.txt
+    - https://blocklist.site/malware.txt
+privacy:
+  telemetry:
+    ubuntu: false
+    fedora: false
+    macos: false
+  browsers:
+    firefox:
+      profile: default
+      prefs:
+        - privacy.trackingprotection.enabled:true
+        - privacy.resistFingerprinting:true
+        - network.cookie.cookieBehavior:1
+        - datareporting.healthreport.uploadEnabled:false
+git:
+  user:
+    name: "$GH_USER"
+    email: "$GH_EMAIL"
+  signing:
+    gpg_key: auto
+    commit: true
+    tag: true
+  hooks:
+    pre-commit: |
+      git secret --scan
+      trufflehog git .
+    commit-msg: |
+      if ! git verify-commit $1; then
+        echo "Commit must be GPG signed"
+        exit 1
+      fi
+ssh:
+  enforce_key_auth: true
+  allowed_keys:
+    - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI..."
+  two_factor: true
+dotfiles:
+  repo: "https://github.com/$GH_USER/dotfiles.git"
+  branch: "main"
+  post_apply: |
+    nvim +PackerSync +qa
+tailscale:
+  auth_key: "PLACEHOLDER_TAILSCALE_KEY"
+  hostname: "guardian-workstation"
+  enable_ssh: true
+  exit_node: false
+  advertised_ports:
+    - "8888:8888"
+    - "3000"
+  magic_dns: true
+  acl: |
+    {
+      "acls": [
+        {
+          "action": "accept",
+          "src": ["tag:dev"],
+          "dst": ["*:*"]
+        }
+      ],
+      "tagOwners": {
+        "dev": ["autogroup:member"]
+      }
+    }
+faculties:
+  - name: sca-faculty
+    exec: "/usr/local/bin/sca_faculty.py"
+    restart: on-failure
+    sandbox:
+      namespaces: ["net","ipc"]
+      seccomp_profile: "default"
+  - name: shell-setup
+    exec: "/usr/local/bin/shell_setup.py"
+    restart: on-failure
+    sandbox:
+      namespaces: ["net"]
+      seccomp_profile: "default"
+  - name: vscode-bridge
+    exec: "/usr/local/bin/bridge.py"
+    restart: always
+    sandbox:
+      namespaces: ["net"]
+      seccomp_profile: "default"
+  - name: scribe
+    exec: "/usr/local/bin/scribe_faculty.py"
+    restart: on-failure
+    sandbox:
+      namespaces: ["net","ipc"]
+      seccomp_profile: "default"

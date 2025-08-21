@@ -1,0 +1,8 @@
+[workspace]
+members = [
+    "src/daemon",
+    "src/cli",
+    "src/tui",
+    "src/web",
+]
+resolver = "2"

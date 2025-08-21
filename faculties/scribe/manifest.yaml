@@ -1,0 +1,12 @@
+apiVersion: guardian/v1
+kind: Faculty
+metadata:
+  name: scribe
+  version: "1.2.0"
+  description: "Full‑stack lint → test → AI‑review → optional git commit."
+spec:
+  exec: "/opt/scribe/scribe_faculty.py"
+  restart: on-failure
+  sandbox:
+    namespaces: ["net","ipc"]
+    seccompProfile: "default"
